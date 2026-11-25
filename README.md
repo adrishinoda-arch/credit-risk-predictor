@@ -20,6 +20,8 @@ Uma instituição financeira precisa decidir se aprova ou nega um empréstimo. A
 
 O custo dos erros é assimétrico: um **Falso Negativo (FN)** — classificar um mau pagador como seguro — custa o principal emprestado (perda total). Um **Falso Positivo (FP)** — negar crédito a um bom pagador — custa a receita de juros esperada. O modelo final buscará minimizar a perda financeira esperada, não apenas métricas estatísticas.
 
+📌 **[Acesse o PRD (Product Requirements Document)](docs/PRD.md)** para ver as premissas financeiras, escopo detalhado e critérios de aceitação da solução.
+
 ## 2. Objetivo
 
 **Objetivo estatístico:** estimar a probabilidade calibrada de inadimplência com bom poder discriminativo (ROC-AUC) e boa calibração (Brier Score).
