@@ -22,11 +22,15 @@ O custo dos erros é assimétrico: um **Falso Negativo (FN)** — classificar um
 
 📌 **[Acesse o PRD (Product Requirements Document)](docs/PRD.md)** para ver as premissas financeiras, escopo detalhado e critérios de aceitação da solução.
 
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
+
 ## 2. Objetivo
 
 **Objetivo estatístico:** estimar a probabilidade calibrada de inadimplência com bom poder discriminativo (ROC-AUC) e boa calibração (Brier Score).
 
 **Objetivo de negócio:** definir o ponto de corte (threshold) ótimo que minimize a perda financeira do banco, considerando a matriz de custos de FP e FN.
+
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
 ## 3. Dados e Dicionário
 
@@ -47,6 +51,8 @@ A base de dados utilizada é pública (Credit Risk Dataset), contendo **32.581 r
 | `cb_person_default_on_file` | Categórico | Histórico de inadimplência registrado (Y/N). | Utilizado como feature. |
 | `cb_person_cred_hist_length` | Numérico | Tempo de histórico de crédito (anos). | Utilizado como feature. |
 | `comprometimento_renda` | Numérico | **Nova Feature**: `(loan_amnt / person_income) * 100`. | Percentual da renda comprometida. Criada em `src/features.py`. |
+
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
 ## 4. Principais Descobertas da EDA
 
@@ -76,31 +82,37 @@ Por fim, ao analisarmos a nova feature `comprometimento_renda`, observamos que c
   <img src="reports/figures/06_feature_vs_target.png" alt="Distribuição da feature por classe" width="500"/>
 </p>
 
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
+
 ## 5. Metodologia
 
 ### 5.1 Limpeza e Tratamento de Dados
-A etapa de limpeza estrutural foi conduzida no script `02_limpeza.py`. Foram removidas **165 duplicatas exatas**, garantindo que o modelo não atribua peso indevido a clientes repetidos na base. 
+Para garantir a integridade do modelo, a base de dados passou por um rigoroso processo de limpeza. Inicialmente, removemos 165 registros duplicados para evitar que o modelo criasse um viés de repetição. Em seguida, eliminamos 894 registros com inconsistências biológicas (como idades superiores a 100 anos ou tempo de emprego irreais), que claramente se tratavam de erros de preenchimento. A base final ficou com 31.522 clientes.
 
-Em seguida, foram excluídos **894 registros** com inconsistências biológicas (idades acima de 100 anos e tempo de emprego superior a 60 anos), por se tratarem de erros de digitação que gerariam padrões falsos de aprendizado. A base resultante ficou com **31.522 registros**.
-
-*(Nota técnica de Anti-Leakage: Os dados ausentes em `loan_int_rate` (9,56%) e `person_emp_length` (2,75%) foram intencionalmente **mantidos** neste arquivo. A imputação pela mediana será realizada exclusivamente pelo Pipeline do Scikit-Learn na Fase 4, garantindo que as estatísticas de treino não vazem para o conjunto de teste).*
+Um ponto de atenção fundamental foi o tratamento de dados ausentes (nulos). Para evitar o temido **Data Leakage** (vazamento de dados), nós **não preenchemos os nulos nesta etapa**. A imputação pela mediana ocorrerá exclusivamente dentro do pipeline de treinamento, garantindo que o modelo aprenda as estatísticas apenas com os dados de treino e nunca "espie" os dados de teste.
 
 ### 5.2 Jornada do Dado (Data Lineage)
-A tabela abaixo registra a evolução da base de dados, as transformações aplicadas em cada etapa e o impacto no volume de dados.
+A tabela abaixo resume a evolução da base de dados ao longo do projeto, desde a extração bruta até a entrada no modelo. Ela serve como um registro de governança e rastreabilidade.
 
-| Etapa | Volume (Linhas x Colunas) | Transformações Aplicadas | Justificativa / Impacto |
+| Etapa | Volume (Linhas x Colunas) | O que foi feito? | Impacto para o Negócio |
 | :--- | :--- | :--- | :--- |
-| **1. Dados Brutos (Raw)** | 32.581 x 12 | Nenhuma. Dados originais extraídos do Kaggle. | Ponto de partida. Base com 22% de inadimplentes. |
-| **2. Análise Exploratória (EDA)** | 32.581 x 12 | Identificação de nulos (9,56% e 2,75%), 165 duplicatas e outliers biológicos. | Decisões mapeadas, mas nenhuma linha foi alterada ainda. |
-| **3. Data Prep (Limpeza)** | **31.522 x 12** | `drop_duplicates()` e filtro de idades > 100 / tempo de emprego > 60. | Remoção de vieses e erros de digitação. **Nulos mantidos** para evitar vazamento no pipeline. |
-| **4. Pipeline (Treino)** | *(A preencher na Fase 4)* | Imputação (mediana), OneHotEncoder, StandardScaler e SMOTE. | Transformações ocorrem **apenas no treino** para garantir Zero Data Leakage. |
-| **5. Dados de Produção** | *(A preencher na Fase 7)* | Requisições da API (JSON) passam pelo mesmo pipeline. | Garantia de que o modelo em produção vê os dados como no treino. |
+| **1. Dados Brutos** | 32.581 x 12 | Extração original do Kaggle. | Base inicial com 22% de inadimplentes. |
+| **2. Exploração (EDA)** | 32.581 x 12 | Diagnóstico de nulos, duplicatas, outliers e correlações. | Mapeamento dos riscos e entendimento do perfil do cliente. |
+| **3. Data Prep** | **31.522 x 12** | Remoção de duplicatas e erros biológicos (idades impossíveis). | Dados mais limpos, sem vieses de repetição ou digitação. |
+| **4. Pipeline (Treino/Teste)** | 25.217 (Treino)<br>6.305 (Teste) | Divisão 80/20, imputação, codificação de categorias e balanceamento (SMOTE). | Prevenção total de vazamento de dados (Zero Data Leakage) e tratamento do desbalanceamento. |
+| **5. Produção** | *(A preencher na Fase 7)* | Requisições da API (JSON). | Garantia de que o modelo em produção usará as mesmas regras do treino. |
+
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
 ## 6. Veredito e Decisão Financeira
 *(A preencher na Fase 6)*
 
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
+
 ## 7. Model Card e Limitações
 *(A preencher na Fase 6)*
+
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
 ## 8. Como Executar
 
@@ -121,3 +133,19 @@ python -m venv .venv
 
 # Instale as dependências
 pip install -r requirements.txt
+```
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
+
+## 14. Autoria
+
+| | |
+|---|---|
+| **Nome** | Adriana Shinoda |
+| **LinkedIn** | [adriana-shinoda](https://www.linkedin.com/in/adriana-shinoda-8577a651) |
+| **E-mail** | [adrishinoda@hotmail.com](mailto:adrishinoda@hotmail.com) |
+| **GitHub** | [adrishinoda-arch](https://github.com/adrishinoda-arch) |
+| **Instituição** | SENAI/SC — Programa SCTEC |
+| **Ano** | 2026 |
+
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
+
