@@ -79,9 +79,22 @@ Por fim, ao analisarmos a nova feature `comprometimento_renda`, observamos que c
 ## 5. Metodologia
 
 ### 5.1 Limpeza e Tratamento de Dados
-Foram removidas 165 duplicatas exatas. Em seguida, foram excluídos registros com inconsistências biológicas (idades acima de 100 anos e tempo de emprego superior a 60 anos), garantindo a integridade lógica dos dados. Para os dados ausentes em `loan_int_rate` (9,56%) e `person_emp_length` (2,75%), optou-se pela imputação pela **mediana**, dada a assimetria das distribuições e a presença de outliers, evitando distorções que a média causaria.
+A etapa de limpeza estrutural foi conduzida no script `02_limpeza.py`. Foram removidas **165 duplicatas exatas**, garantindo que o modelo não atribua peso indevido a clientes repetidos na base. 
 
-*(Nota técnica: A imputação e o balanceamento finais são encapsulados dentro do pipeline do Scikit-Learn. Isso garante que as estatísticas de treino não vazem para os dados de teste, zerando o Data Leakage.)*
+Em seguida, foram excluídos **894 registros** com inconsistências biológicas (idades acima de 100 anos e tempo de emprego superior a 60 anos), por se tratarem de erros de digitação que gerariam padrões falsos de aprendizado. A base resultante ficou com **31.522 registros**.
+
+*(Nota técnica de Anti-Leakage: Os dados ausentes em `loan_int_rate` (9,56%) e `person_emp_length` (2,75%) foram intencionalmente **mantidos** neste arquivo. A imputação pela mediana será realizada exclusivamente pelo Pipeline do Scikit-Learn na Fase 4, garantindo que as estatísticas de treino não vazem para o conjunto de teste).*
+
+### 5.2 Jornada do Dado (Data Lineage)
+A tabela abaixo registra a evolução da base de dados, as transformações aplicadas em cada etapa e o impacto no volume de dados.
+
+| Etapa | Volume (Linhas x Colunas) | Transformações Aplicadas | Justificativa / Impacto |
+| :--- | :--- | :--- | :--- |
+| **1. Dados Brutos (Raw)** | 32.581 x 12 | Nenhuma. Dados originais extraídos do Kaggle. | Ponto de partida. Base com 22% de inadimplentes. |
+| **2. Análise Exploratória (EDA)** | 32.581 x 12 | Identificação de nulos (9,56% e 2,75%), 165 duplicatas e outliers biológicos. | Decisões mapeadas, mas nenhuma linha foi alterada ainda. |
+| **3. Data Prep (Limpeza)** | **31.522 x 12** | `drop_duplicates()` e filtro de idades > 100 / tempo de emprego > 60. | Remoção de vieses e erros de digitação. **Nulos mantidos** para evitar vazamento no pipeline. |
+| **4. Pipeline (Treino)** | *(A preencher na Fase 4)* | Imputação (mediana), OneHotEncoder, StandardScaler e SMOTE. | Transformações ocorrem **apenas no treino** para garantir Zero Data Leakage. |
+| **5. Dados de Produção** | *(A preencher na Fase 7)* | Requisições da API (JSON) passam pelo mesmo pipeline. | Garantia de que o modelo em produção vê os dados como no treino. |
 
 ## 6. Veredito e Decisão Financeira
 *(A preencher na Fase 6)*
