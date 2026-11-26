@@ -102,7 +102,7 @@ A tabela abaixo resume a evolução da base de dados ao longo do projeto, desde 
 | **4. Feature Engineering** | 31.522 x 13 | Criação da feature `comprometimento_renda`. | Adição de uma variável de negócio com alto poder preditivo. |
 | **5. Pipeline (Treino/Teste)** | 25.217 (Treino)<br>6.305 (Teste) | Divisão 80/20, imputação, codificação, escalonamento e SMOTE. | Prevenção total de vazamento de dados (Zero Data Leakage) e tratamento do desbalanceamento. |
 | **6. Modelagem** | 25.217 / 6.305 | Treinamento de 8 configurações (Logística e Random Forest). | Escolha dos 2 melhores modelos (um estável e um de alta performance). |
-| **7. Produção** | *(A preencher na Fase 7)* | Requisições da API (JSON). | Garantia de que o modelo em produção usará as mesmas regras do treino. |
+| **7. Produção (API)** | 1 x 12 (JSON) | O JSON passa pelo Pydantic, a feature `comprometimento_renda` é calculada via `src/features.py`, e os dados entram no Pipeline treinado (Imputer, Scaler, OHE). | Garantia de que o modelo em produção aplica as mesmas regras do treino (Zero Training-Serving Skew), retornando a probabilidade e a ação de crédito. |
 
 ### 5.3 Modelagem e Combate ao Overfitting
 Para garantir a melhor generalização, comparamos duas famílias de algoritmos: **Regressão Logística** (linear) e **Random Forest** (não-linear baseado em árvores). Variamos 4 hiperparâmetros de complexidade para cada modelo, sempre avaliando as métricas simultaneamente no Treino e no Teste (foco em Recall e ROC-AUC).
@@ -187,6 +187,50 @@ python -m venv .venv
 # Instale as dependências
 pip install -r requirements.txt
 ```
+### 8.3 Reproduzir o Projeto
+Para executar as etapas de análise, limpeza, feature engineering, modelagem e avaliação financeira:
+```bash
+python scripts/01_eda.py
+python scripts/01c_graficos_extra.py
+python scripts/02_limpeza.py
+python scripts/03_feature_engineering.py
+python scripts/04_split_pipeline.py
+python scripts/05_modelagem.py
+python scripts/06_avaliacao_financeira.py
+```
+
+### 8.4 Rodar a API (FastAPI)
+
+Com o ambiente ativado e as dependências instaladas, inicie o servidor local:
+```bash
+python -m uvicorn app.main:app --reload
+```
+A API estará disponível em http://127.0.0.1:8000.
+
+Documentação Interativa (Swagger UI): Acesse http://127.0.0.1:8000/docs para testar os endpoints.
+
+Endpoints Disponíveis:
+GET /health: Verifica a saúde da API e se o modelo está carregado.
+
+POST /predict: Recebe os dados do cliente e retorna a probabilidade de inadimplência, a classificação de risco e a ação recomendada.
+
+Exemplo de Payload (JSON):
+
+```bash
+{
+  "person_age": 24,
+  "person_income": 60000,
+  "person_home_ownership": "RENT",
+  "person_emp_length": 4.0,
+  "loan_intent": "EDUCATION",
+  "loan_grade": "B",
+  "loan_amnt": 20000,
+  "loan_int_rate": 11.5,
+  "cb_person_default_on_file": "N",
+  "cb_person_cred_hist_length": 3
+}
+```
+
 <div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
 ## 14. Autoria
