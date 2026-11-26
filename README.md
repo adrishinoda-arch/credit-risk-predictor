@@ -99,8 +99,37 @@ A tabela abaixo resume a evolução da base de dados ao longo do projeto, desde 
 | **1. Dados Brutos** | 32.581 x 12 | Extração original do Kaggle. | Base inicial com 22% de inadimplentes. |
 | **2. Exploração (EDA)** | 32.581 x 12 | Diagnóstico de nulos, duplicatas, outliers e correlações. | Mapeamento dos riscos e entendimento do perfil do cliente. |
 | **3. Data Prep** | **31.522 x 12** | Remoção de duplicatas e erros biológicos (idades impossíveis). | Dados mais limpos, sem vieses de repetição ou digitação. |
-| **4. Pipeline (Treino/Teste)** | 25.217 (Treino)<br>6.305 (Teste) | Divisão 80/20, imputação, codificação de categorias e balanceamento (SMOTE). | Prevenção total de vazamento de dados (Zero Data Leakage) e tratamento do desbalanceamento. |
-| **5. Produção** | *(A preencher na Fase 7)* | Requisições da API (JSON). | Garantia de que o modelo em produção usará as mesmas regras do treino. |
+| **4. Feature Engineering** | 31.522 x 13 | Criação da feature `comprometimento_renda`. | Adição de uma variável de negócio com alto poder preditivo. |
+| **5. Pipeline (Treino/Teste)** | 25.217 (Treino)<br>6.305 (Teste) | Divisão 80/20, imputação, codificação, escalonamento e SMOTE. | Prevenção total de vazamento de dados (Zero Data Leakage) e tratamento do desbalanceamento. |
+| **6. Modelagem** | 25.217 / 6.305 | Treinamento de 8 configurações (Logística e Random Forest). | Escolha dos 2 melhores modelos (um estável e um de alta performance). |
+| **7. Produção** | *(A preencher na Fase 7)* | Requisições da API (JSON). | Garantia de que o modelo em produção usará as mesmas regras do treino. |
+
+### 5.3 Modelagem e Combate ao Overfitting
+Para garantir a melhor generalização, comparamos duas famílias de algoritmos: **Regressão Logística** (linear) e **Random Forest** (não-linear baseado em árvores). Variamos 4 hiperparâmetros de complexidade para cada modelo, sempre avaliando as métricas simultaneamente no Treino e no Teste (foco em Recall e ROC-AUC).
+
+A tabela abaixo demonstra o comportamento dos 8 experimentos realizados (os vencedores de cada família estão em **negrito**):
+
+| Modelo | Parâmetro | Recall (Treino) | Recall (Teste) | F1-Score (Teste) | ROC-AUC (Teste) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Regressão Logística | C=0.01 | 0.779 | 0.780 | 0.647 | 0.876 |
+| Regressão Logística | C=0.1 | 0.780 | 0.785 | 0.653 | 0.876 |
+| **Regressão Logística** | **C=1** | **0.778** | **0.786** | **0.654** | **0.876** |
+| Regressão Logística | C=10 | 0.778 | 0.784 | 0.654 | 0.876 |
+| Random Forest | max_depth=3 | 0.730 | 0.734 | 0.689 | 0.891 |
+| Random Forest | max_depth=5 | 0.753 | 0.753 | 0.738 | 0.909 |
+| **Random Forest** | **max_depth=10** | **0.769** | **0.746** | **0.806** | **0.932** |
+| Random Forest | max_depth=None | 1.000 | 0.742 | 0.823 | 0.933 |
+
+**Diagnóstico de Overfitting:**
+Observa-se claramente o fenômeno de overfitting na Random Forest sem limite de profundidade (`max_depth=None`). O modelo "decorou" 100% dos dados de treino (Recall 1.000), mas apresentou uma queda acentuada ao generalizar para o teste (Recall 0.742). A Regressão Logística, por sua vez, mostrou-se altamente estável (Treino ≈ Teste), mas com teto de performance inferior.
+
+**Modelos Selecionados para a Decisão Financeira:**
+1. **Regressão Logística (C=1):** Selecionada pelo maior Recall no teste (78,6%), sendo a melhor para não deixar passar maus pagadores.
+2. **Random Forest (max_depth=10):** Selecionada pelo alto poder discriminativo (ROC-AUC de 93,2% e F1-Score de 80,6%), equilibrando performance e um leve sinal de overfitting.
+
+<p align="center">
+  <img src="reports/figures/07_overfitting_diagnostic.png" alt="Diagnóstico de Overfitting: Treino vs Teste" width="800"/>
+</p>
 
 <div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
