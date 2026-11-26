@@ -134,7 +134,31 @@ Observa-se claramente o fenômeno de overfitting na Random Forest sem limite de 
 <div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
 ## 6. Veredito e Decisão Financeira
-*(A preencher na Fase 6)*
+
+A etapa de avaliação financeira traduz as métricas estatísticas em impacto real no caixa do banco. Para isso, analisamos os custos de cada erro:
+- **Falso Negativo (FN):** Aprovar um mau pagador. O banco perde o valor principal do empréstimo (`loan_amnt`). *Custo Alto*.
+- **Falso Positivo (FP):** Negar crédito a um bom pagador. O banco perde apenas a receita de juros esperada (`loan_amnt * loan_int_rate`). *Custo Baixo*.
+
+### 6.1 Matrizes de Confusão (Threshold Padrão = 0.50)
+Abaixo, comparamos o comportamento dos dois melhores modelos selecionados na fase anterior, avaliando o threshold padrão de 50%:
+
+<p align="center">
+  <img src="reports/figures/08_confusion_matrix_Logistic.png" alt="Matriz de Confusão - Regressão Logística" width="45%"/>
+  <img src="reports/figures/08_confusion_matrix_Random.png" alt="Matriz de Confusão - Random Forest" width="45%"/>
+</p>
+
+A Random Forest apresentou um F1-Score de 0.81 (contra 0.65 da Logística), mostrando-se muito superior em evitar alarmes falsos (Precision de 88%) sem perder a capacidade de detectar os inadimplentes (Recall de 75%).
+
+### 6.2 Otimização de Threshold (Calibração Econômica)
+Como o custo do Falso Negativo é muito maior para o banco, um modelo "paranóico" é financeiramente melhor do que um modelo "permissivo". Para encontrar o ponto de equilíbrio, simulamos o prejuízo financeiro total para diversos pontos de corte (de 0.10 a 0.90).
+
+O gráfico abaixo mostra que o custo cai drasticamente até atingir o **threshold ótimo de 0.25** (cerca de 25% de probabilidade), ponto a partir do qual o banco começa a perder dinheiro negando crédito para bons clientes.
+
+<p align="center">
+  <img src="reports/figures/09_custo_vs_threshold_Random.png" alt="Custo Financeiro vs Threshold" width="700"/>
+</p>
+
+**Veredito Final:** O modelo campeão é a **Random Forest (max_depth=10)** operando com um **Threshold de 0.25**. Com essa configuração, o modelo consegue a melhor generalização estatística e o menor custo financeiro esperado (evitando prejuízos milionários com calotes). O pipeline e o threshold foram serializados juntos no arquivo `models/credit_risk_model.joblib` para uso em produção.
 
 <div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
