@@ -165,11 +165,11 @@ Observa-se claramente o fenômeno de overfitting na Random Forest sem limite de 
 
 Para garantir que o projeto fosse  um produto de software pronto para o mercado, adotou-se uma arquitetura híbrida de desenvolvimento:
 
-**1. O Código de Produção (VSCode e Scripts Python)**
+**5.4.1. O Código de Produção (VSCode e Scripts Python)**
 Todo o pipeline de dados, treinamento, avaliação financeira e a API foram construídos de forma **modular em scripts Python** (pastas `src/` e `scripts/`). 
 *   **Por que não foi feito tudo no notebook?** Notebooks são excelentes para exploração, mas o cenário é diferente para produção. O código em `.py` permite versionamento limpo no Git (sem metadados e outputs massivos), separação de responsabilidades, testes automatizados e, crucialmente, permite que o nosso modelo seja importado pela API (FastAPI). 
 
-**2. O Relatório Visual (`notebooks/01_relatorio_final.ipynb`)**
+**5.4.2. O Relatório Visual (`notebooks/01_relatorio_final.ipynb`)**
 O notebook foi mantido no repositório com um propósito específico: **Storytelling e Auditoria**.
 *   Ele não dita a regra de negócio, mas serve como um "Relatório Executivo Interativo". Ele consolida os gráficos gerados pelos scripts, exibe o `classification_report` e demonstra a comunicação com a API rodando em tempo real. Ele foi desenhado que o entendimento da jornada analítica esteja posta sem precisar rodar um único script de terminal.
 
@@ -406,7 +406,7 @@ Este projeto está licenciado sob a Licença MIT. O conjunto de dados (Credit Ri
 *   **Prevenção de Vieses:** Conforme documentado no Model Card, o modelo não deve ser a única fonte de decisão, mitigando vieses de exclusão de crédito.
 *   **Segurança da API:** O uso do Pydantic valida estritamente os dados de entrada, evitando injeções ou falhas de processamento (retornando erro 422 para dados malformados).
 
-[⬆ Voltar ao topo](#topo)
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
 ---
 
@@ -419,5 +419,5 @@ Este projeto está licenciado sob a Licença MIT. O conjunto de dados (Credit Ri
 | **E-mail** | adrishinoda@hotmail.com |
 | **GitHub** | [adrishinoda-arch](https://github.com/adrishinoda-arch) |
 
-[⬆ Voltar ao topo](#topo)
+<div align="right"><a href="#sumário">↑ Voltar ao Sumário</a></div>
 
